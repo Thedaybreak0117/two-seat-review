@@ -60,7 +60,8 @@ failed, timed out, or produced no valid verdict; 2 = usage/setup error;
 
 Runs are **non-idempotent on purpose**: if the output directory already
 contains verdict files or a `run.log`, the script refuses to run.
-Reviews run once; use a fresh output directory for a re-run.
+Reviews run once; use a fresh output directory for a re-run. An existing
+directory without those files (an empty one, for example) is accepted.
 
 Verify a set of verdicts any time with:
 
@@ -212,6 +213,21 @@ predates the intent-line and `Vote:`-marker requirements; see
   require the seats to inspect a large codebase (the neutral-directory
   default works against that; use `--workdir` and expect longer runs),
   and any CLI behaviour changes after the versions above.
+
+## Tests
+
+`tests/` exercises the runner and `check_votes.py` with stub CLIs (set
+through `CLAUDE_BIN` / `CODEX_BIN`), so no model is called and no quota
+is used:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The stubs only prove the runner's own behaviour — argument passing, the
+run-once guard, timeout handling, and the verdict checks. They say
+nothing about how the real CLIs behave; that part is covered only by the
+manual run listed under "Scope and unverified areas".
 
 ## License
 

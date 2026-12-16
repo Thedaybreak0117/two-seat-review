@@ -101,14 +101,24 @@ brief_sha=$(sha256sum "$brief_abs" | cut -d' ' -f1)
 # --- non-idempotent guard: never overwrite an earlier review ---
 if [ -d "$outdir" ]; then
   shopt -s nullglob
-  existing=("$outdir"/verdict-*.md "$outdir/run.log")
+  existing=("$outdir"/verdict-*.md)
   shopt -u nullglob
+  # run.log is a plain path, not a glob: nullglob never drops it, so it
+  # has to be tested for explicitly. Listing it unconditionally would
+  # refuse every existing directory, even an empty one.
+  [ -e "$outdir/run.log" ] && existing+=("$outdir/run.log")
   if [ "${#existing[@]}" -gt 0 ]; then
     echo "REFUSING: output directory already contains review files:" >&2
     printf '  %s\n' "${existing[@]}" >&2
     echo "Reviews run once. Use a fresh output directory for a re-run." >&2
     exit 3
   fi
+fi
+# Check --workdir before creating anything, so a mistyped path does not
+# leave an output directory behind.
+if [ -n "$workdir_opt" ] && [ ! -d "$workdir_opt" ]; then
+  echo "workdir not found: $workdir_opt" >&2
+  exit 2
 fi
 mkdir -p "$outdir" || { echo "cannot create output dir: $outdir" >&2; exit 2; }
 outdir_abs=$(cd "$outdir" && pwd)
@@ -117,7 +127,6 @@ runlog="$outdir_abs/run.log"
 # --- neutral working directory for the seats ---
 neutral_dir=""
 if [ -n "$workdir_opt" ]; then
-  [ -d "$workdir_opt" ] || { echo "workdir not found: $workdir_opt" >&2; exit 2; }
   run_cwd=$(cd "$workdir_opt" && pwd)
 else
   neutral_dir=$(mktemp -d)
